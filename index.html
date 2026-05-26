@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>运营管理平台 - KA工单管理</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif; font-size: 14px; color: #262626; background: #F0F2F5; min-height: 100vh; display: flex; }
+
+  /* ===== 侧边栏 ===== */
+  .sidebar {
+    width: 208px; min-height: 100vh; background: #001529; flex-shrink: 0;
+    display: flex; flex-direction: column;
+  }
+  .sidebar-logo {
+    height: 64px; display: flex; align-items: center; padding: 0 20px;
+    color: white; font-size: 16px; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .sidebar-logo span { font-size: 20px; margin-right: 8px; }
+  .sidebar-menu { padding: 8px 0; flex: 1; overflow-y: auto; }
+  .menu-group-title {
+    color: rgba(255,255,255,0.35); font-size: 11px; padding: 12px 20px 4px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .menu-item {
+    display: flex; align-items: center; gap: 10px; padding: 11px 20px;
+    color: rgba(255,255,255,0.65); cursor: pointer; transition: all .15s;
+    font-size: 14px; user-select: none;
+  }
+  .menu-item:hover { background: rgba(255,255,255,0.08); color: white; }
+  .menu-item.active { background: #1677FF; color: white; }
+  .menu-item .icon { font-size: 15px; width: 16px; text-align: center; flex-shrink: 0; }
+  .menu-badge {
+    margin-left: auto; background: #FF4D4F; color: white; border-radius: 10px;
+    padding: 1px 7px; font-size: 11px; line-height: 18px; font-weight: 500;
+  }
+  .sub-menu { padding-left: 0; }
+  .sub-menu .menu-item { padding-left: 46px; font-size: 13px; }
+
+  /* ===== 主区域 ===== */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  /* ===== 顶部栏 ===== */
+  .topbar {
+    height: 64px; background: white; border-bottom: 1px solid #F0F0F0;
+    display: flex; align-items: center; padding: 0 24px; gap: 0;
+    flex-shrink: 0; overflow-x: auto;
+  }
+  .tab-nav { display: flex; height: 64px; align-items: stretch; flex: 1; gap: 0; }
+  .tab-nav-item {
+    display: flex; align-items: center; gap: 6px; padding: 0 16px;
+    border-right: 1px solid #F0F0F0; color: #595959; cursor: pointer;
+    font-size: 13px; white-space: nowrap; transition: color .15s;
+    position: relative;
+  }
+  .tab-nav-item:hover { color: #1677FF; }
+  .tab-nav-item.active { color: #1677FF; font-weight: 500; }
+  .tab-nav-item.active::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: #1677FF;
+  }
+  .tab-nav-item .close { color: #BFBFBF; font-size: 11px; margin-left: 4px; }
+  .tab-nav-item .close:hover { color: #FF4D4F; }
+  .tab-icon { font-size: 13px; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+  .topbar-right .user { display: flex; align-items: center; gap: 8px; color: #262626; font-size: 13px; }
+  .topbar-right .avatar { width: 28px; height: 28px; border-radius: 50%; background: #1677FF; color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+
+  /* ===== 面包屑 ===== */
+  .breadcrumb {
+    padding: 12px 24px 0; font-size: 13px; color: #8C8C8C; display: flex; align-items: center; gap: 6px;
+  }
+  .breadcrumb a { color: #8C8C8C; text-decoration: none; }
+  .breadcrumb a:hover { color: #1677FF; }
+  .breadcrumb .sep { color: #BFBFBF; }
+  .breadcrumb .current { color: #262626; }
+
+  /* ===== 内容区 ===== */
+  .content { padding: 16px 24px 24px; flex: 1; overflow-y: auto; }
+
+  /* 页面标题 */
+  .page-header { margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .page-title { font-size: 18px; font-weight: 600; color: #262626; }
+  .page-desc { font-size: 13px; color: #8C8C8C; margin-top: 4px; }
+
+  /* 统计卡 */
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat-card {
+    background: white; border-radius: 4px; padding: 20px 24px;
+    border: 1px solid #F0F0F0; cursor: pointer; transition: box-shadow .15s;
+  }
+  .stat-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .stat-card.clickable-active { border-color: #1677FF; box-shadow: 0 0 0 2px rgba(22,119,255,0.15); }
+  .stat-card .val { font-size: 28px; font-weight: 600; color: #262626; }
+  .stat-card .val.red { color: #FF4D4F; }
+  .stat-card .val.orange { color: #FA8C16; }
+  .stat-card .val.green { color: #52C41A; }
+  .stat-card .val.blue { color: #1677FF; }
+  .stat-card .label { font-size: 13px; color: #8C8C8C; margin-top: 4px; }
+  .stat-card .sub { font-size: 12px; color: #BFBFBF; margin-top: 6px; }
+
+  /* 白色卡片容器 */
+  .card { background: white; border: 1px solid #F0F0F0; border-radius: 4px; margin-bottom: 16px; }
+
+  /* 搜索栏 */
+  .search-bar { padding: 20px 24px 16px; border-bottom: 1px solid #F5F5F5; }
+  .search-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  .search-item { display: flex; flex-direction: column; gap: 6px; }
+  .search-item label { font-size: 13px; color: #595959; }
+  .search-item input,
+  .search-item select {
+    height: 32px; padding: 0 11px; border: 1px solid #D9D9D9; border-radius: 2px;
+    font-size: 14px; color: #262626; outline: none; min-width: 160px; background: white;
+    transition: border-color .15s;
+  }
+  .search-item input:focus, .search-item select:focus { border-color: #1677FF; box-shadow: 0 0 0 2px rgba(22,119,255,0.1); }
+  .search-item input.date { min-width: 130px; }
+  .search-actions { display: flex; gap: 8px; padding-bottom: 1px; }
+
+  /* 按钮 */
+  .btn {
+    height: 32px; padding: 0 15px; border-radius: 2px; font-size: 14px;
+    cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap; transition: all .15s;
+  }
+  .btn-primary { background: #1677FF; border-color: #1677FF; color: white; }
+  .btn-primary:hover { background: #4096FF; border-color: #4096FF; }
+  .btn-default { background: white; border-color: #D9D9D9; color: #262626; }
+  .btn-default:hover { border-color: #4096FF; color: #4096FF; }
+  .btn-success { background: #52C41A; border-color: #52C41A; color: white; }
+  .btn-success:hover { background: #73D13D; border-color: #73D13D; }
+  .btn-danger { background: white; border-color: #FF4D4F; color: #FF4D4F; }
+  .btn-danger:hover { background: #FFF1F0; }
+  .btn-text { background: transparent; border: none; color: #1677FF; padding: 0 4px; height: auto; font-size: 13px; }
+  .btn-text:hover { color: #4096FF; }
+  .btn-sm { height: 24px; padding: 0 8px; font-size: 12px; }
+
+  /* 表格工具栏 */
+  .table-toolbar {
+    padding: 14px 24px 12px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #F5F5F5;
+  }
+  .table-toolbar-left { display: flex; gap: 8px; align-items: center; }
+  .table-toolbar-title { font-size: 15px; font-weight: 500; }
+  .table-toolbar-count { font-size: 13px; color: #8C8C8C; }
+
+  /* 表格 */
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: #FAFAFA; border-bottom: 1px solid #F0F0F0; }
+  th { padding: 12px 16px; text-align: left; font-weight: 500; color: #595959; font-size: 13px; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid #F5F5F5; transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #FAFAFA; }
+  td { padding: 14px 16px; font-size: 13px; color: #262626; vertical-align: middle; }
+  td.muted { color: #8C8C8C; }
+
+  /* 标签 */
+  .tag {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 2px;
+    font-size: 12px; border: 1px solid transparent; white-space: nowrap;
+  }
+  .tag-pending { background: #FFF7E6; color: #FA8C16; border-color: #FFD591; }
+  .tag-processing { background: #E6F4FF; color: #1677FF; border-color: #91CAFF; }
+  .tag-success { background: #F6FFED; color: #52C41A; border-color: #B7EB8F; }
+  .tag-error { background: #FFF1F0; color: #FF4D4F; border-color: #FFA39E; }
+  .tag-default { background: #FAFAFA; color: #8C8C8C; border-color: #D9D9D9; }
+  .tag-purple { background: #F9F0FF; color: #722ED1; border-color: #D3ADF7; }
+  .tag-ka { background: #FFF0F6; color: #C41D7F; border-color: #FFADD2; }
+
+  /* 操作链接 */
+  .op-links { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .op-link { color: #1677FF; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .op-link:hover { color: #4096FF; text-decoration: underline; }
+  .op-link.danger { color: #FF4D4F; }
+  .op-link.danger:hover { color: #FF7875; }
+  .op-sep { color: #D9D9D9; font-size: 12px; }
+
+  /* 分页 */
+  .pagination { padding: 16px 24px; display: flex; align-items: center; gap: 8px; border-top: 1px solid #F5F5F5; }
+  .page-total { color: #8C8C8C; font-size: 13px; margin-right: 8px; }
+  .page-btn {
+    min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid #D9D9D9; border-radius: 2px;
+    background: white; color: #262626; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center;
+  }
+  .page-btn:hover { border-color: #1677FF; color: #1677FF; }
+  .page-btn.active { background: #1677FF; border-color: #1677FF; color: white; }
+  .page-size { height: 32px; padding: 0 8px; border: 1px solid #D9D9D9; border-radius: 2px; font-size: 13px; color: #262626; margin-left: auto; }
+
+  /* ===== 二级Tab ===== */
+  .inner-tabs { display: flex; gap: 0; border-bottom: 1px solid #F0F0F0; padding: 0 24px; background: white; }
+  .inner-tab {
+    padding: 12px 20px; cursor: pointer; font-size: 14px; color: #595959;
+    border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; white-space: nowrap;
+  }
+  .inner-tab:hover { color: #1677FF; }
+  .inner-tab.active { color: #1677FF; border-bottom-color: #1677FF; font-weight: 500; }
+  .inner-tab .cnt { color: inherit; opacity: 0.8; font-size: 12px; margin-left: 4px; }
+
+  /* ===== 弹窗 ===== */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal {
+    background: white; border-radius: 4px; box-shadow: 0 6px 32px rgba(0,0,0,0.18);
+    width: 640px; max-width: 90vw; max-height: 85vh; display: flex; flex-direction: column;
+    transform: translateY(-20px); transition: transform .2s;
+  }
+  .modal-overlay.show .modal { transform: translateY(0); }
+  .modal-header {
+    padding: 16px 24px; border-bottom: 1px solid #F0F0F0;
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .modal-title { font-size: 16px; font-weight: 500; }
+  .modal-close { cursor: pointer; color: #8C8C8C; font-size: 18px; line-height: 1; }
+  .modal-close:hover { color: #262626; }
+  .modal-body { padding: 24px; overflow-y: auto; flex: 1; }
+  .modal-footer { padding: 12px 24px; border-top: 1px solid #F0F0F0; display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
+
+  /* 表单 */
+  .form-item { margin-bottom: 20px; }
+  .form-label { font-size: 13px; color: #595959; margin-bottom: 6px; }
+  .form-label.required::before { content: '*'; color: #FF4D4F; margin-right: 4px; }
+  .form-control {
+    width: 100%; height: 32px; padding: 0 11px; border: 1px solid #D9D9D9; border-radius: 2px;
+    font-size: 14px; color: #262626; outline: none; background: white; transition: border-color .15s;
+  }
+  .form-control:focus { border-color: #1677FF; box-shadow: 0 0 0 2px rgba(22,119,255,0.1); }
+  .form-control.textarea { height: auto; padding: 8px 11px; resize: vertical; min-height: 80px; }
+  .form-control[readonly] { background: #F5F5F5; color: #8C8C8C; cursor: not-allowed; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-text { font-size: 12px; color: #8C8C8C; margin-top: 4px; }
+
+  /* 金额展示 */
+  .amount-display { font-size: 22px; font-weight: 600; color: #FF4D4F; }
+  .amount-display.green { color: #52C41A; }
+
+  /* 上账确认卡 */
+  .confirm-card { background: #FAFAFA; border: 1px solid #F0F0F0; border-radius: 4px; padding: 16px 20px; margin-bottom: 16px; }
+  .confirm-card .rows { display: flex; flex-direction: column; gap: 10px; }
+  .confirm-card .row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
+  .confirm-card .row .key { color: #8C8C8C; min-width: 80px; flex-shrink: 0; }
+  .confirm-card .row .val { color: #262626; word-break: break-all; }
+  .confirm-card .row .val.bold { font-weight: 600; font-size: 15px; }
+
+  /* 凭证图片预览 */
+  .cert-preview {
+    width: 100%; max-height: 200px; object-fit: contain; border: 1px solid #F0F0F0;
+    border-radius: 4px; margin-top: 8px;
+  }
+
+  /* 告警提示 */
+  .alert { padding: 10px 16px; border-radius: 2px; font-size: 13px; display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+  .alert-warning { background: #FFFBE6; border: 1px solid #FFE58F; color: #AD6800; }
+  .alert-error { background: #FFF2F0; border: 1px solid #FFCCC7; color: #A8071A; }
+  .alert-info { background: #E6F4FF; border: 1px solid #91CAFF; color: #003EB3; }
+  .alert-icon { flex-shrink: 0; margin-top: 1px; }
+
+  /* 空状态 */
+  .empty { text-align: center; padding: 48px 24px; color: #8C8C8C; }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-text { font-size: 14px; }
+
+  /* 侧边抽屉 */
+  .drawer-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 900;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .drawer-overlay.show { opacity: 1; pointer-events: all; }
+  .drawer {
+    position: fixed; top: 0; right: -680px; width: 680px; height: 100vh;
+    background: white; box-shadow: -4px 0 16px rgba(0,0,0,0.1); z-index: 901;
+    display: flex; flex-direction: column; transition: right .25s ease;
+  }
+  .drawer-overlay.show .drawer { right: 0; }
+  .drawer-header {
+    padding: 16px 24px; border-bottom: 1px solid #F0F0F0;
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .drawer-title { font-size: 16px; font-weight: 500; }
+  .drawer-close { cursor: pointer; color: #8C8C8C; font-size: 18px; }
+  .drawer-close:hover { color: #262626; }
+  .drawer-body { padding: 20px 24px; overflow-y: auto; flex: 1; }
+  .drawer-footer { padding: 12px 24px; border-top: 1px solid #F0F0F0; display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
+
+  /* 详情字段 */
+  .detail-section { margin-bottom: 24px; }
+  .detail-section-title { font-size: 14px; font-weight: 500; color: #262626; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #F5F5F5; }
+  .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .detail-item { display: flex; flex-direction: column; gap: 4px; }
+  .detail-label { font-size: 12px; color: #8C8C8C; }
+  .detail-value { font-size: 13px; color: #262626; }
+  .detail-value.bold { font-weight: 600; font-size: 16px; }
+  .detail-value.amount { font-weight: 600; font-size: 18px; color: #FF4D4F; }
+
+  /* 日志时间线 */
+  .timeline { position: relative; padding-left: 20px; }
+  .timeline::before { content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 1px; background: #F0F0F0; }
+  .tl-item { position: relative; margin-bottom: 16px; }
+  .tl-item:last-child { margin-bottom: 0; }
+  .tl-dot { position: absolute; left: -19px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #1677FF; border: 2px solid white; box-shadow: 0 0 0 1px #1677FF; }
+  .tl-dot.green { background: #52C41A; box-shadow: 0 0 0 1px #52C41A; }
+  .tl-dot.orange { background: #FA8C16; box-shadow: 0 0 0 1px #FA8C16; }
+  .tl-dot.gray { background: #D9D9D9; box-shadow: 0 0 0 1px #D9D9D9; }
+  .tl-content { background: #FAFAFA; border: 1px solid #F0F0F0; border-radius: 4px; padding: 10px 14px; }
+  .tl-action { font-size: 13px; color: #262626; font-weight: 500; margin-bottom: 4px; }
+  .tl-meta { font-size: 12px; color: #8C8C8C; display: flex; gap: 12px; }
+
+  /* 凭证预览区 */
+  .cert-area { border: 1px solid #F0F0F0; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .cert-area-header { background: #FAFAFA; padding: 8px 12px; font-size: 12px; color: #8C8C8C; border-bottom: 1px solid #F0F0F0; }
+  .cert-area-body { padding: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .cert-thumb { width: 80px; height: 80px; border-radius: 4px; background: #F5F5F5; border: 1px solid #E8E8E8; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 24px; }
+  .cert-thumb:hover { border-color: #1677FF; }
+
+  /* 提示 */
+  .remark-box { background: #FFF7E6; border: 1px solid #FFE58F; border-radius: 2px; padding: 10px 14px; font-size: 13px; color: #595959; margin-bottom: 16px; }
+
+  /* 金额输入 */
+  .amount-input-wrap { position: relative; }
+  .amount-input-wrap .prefix { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #8C8C8C; font-size: 14px; }
+  .amount-input-wrap input { padding-left: 22px; }
+
+  /* 步骤条 */
+  .steps { display: flex; gap: 0; margin-bottom: 24px; }
+  .step { flex: 1; display: flex; align-items: center; gap: 0; }
+  .step-circle { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; flex-shrink: 0; }
+  .step-circle.done { background: #52C41A; color: white; }
+  .step-circle.current { background: #1677FF; color: white; }
+  .step-circle.pending { background: #F5F5F5; color: #8C8C8C; border: 1px solid #D9D9D9; }
+  .step-label { font-size: 12px; color: #595959; margin-left: 8px; }
+  .step-label.current { color: #1677FF; font-weight: 500; }
+  .step-line { flex: 1; height: 1px; background: #E8E8E8; margin: 0 8px; }
+  .step-line.done { background: #52C41A; }
+</style>
+</head>
+<body>
+
+<!-- ===== 侧边栏 ===== -->
+<div class="sidebar">
+  <div class="sidebar-logo"><span>🏢</span>运营管理平台</div>
+  <div class="sidebar-menu">
+    <div class="menu-item"><span class="icon">🖥️</span>工作台</div>
+    <div class="menu-group-title">用户中心</div>
+    <div class="menu-item"><span class="icon">👤</span>自由职业者管理</div>
+    <div class="menu-item"><span class="icon">🏪</span>企业管理</div>
+    <div class="menu-item"><span class="icon">🏬</span>门店管理</div>
+    <div class="menu-group-title">报名管理</div>
+    <div class="menu-item"><span class="icon">📋</span>报名管理</div>
+    <div class="menu-group-title">资金管理</div>
+            <div class="menu-item active" onclick="switchMainTab('recharge')"><span class="icon">💰</span>KA上账<span class="menu-badge">5</span></div>
+    <div class="menu-group-title">销售管理</div>
+    <div class="menu-item"><span class="icon">📈</span>销售管理</div>
+    <div class="menu-group-title">订单中心</div>
+    <div class="menu-item"><span class="icon">📝</span>赚了订单</div>
+    <div class="menu-item"><span class="icon">👷</span>需求人次</div>
+    <div class="menu-item"><span class="icon">⏰</span>第九小时</div>
+  </div>
+</div>
+
+<!-- ===== 主区域 ===== -->
+<div class="main">
+  <!-- 顶部标签栏 -->
+  <div class="topbar">
+    <div class="tab-nav">
+      <div class="tab-nav-item"><span class="tab-icon">🖥️</span>第九小时<span class="close">×</span></div>
+      <div class="tab-nav-item"><span class="tab-icon">⚙️</span>账号管理<span class="close">×</span></div>
+      <div class="tab-nav-item" onclick="switchMainTab('recharge')"><span class="tab-icon">💰</span>KA上账<span class="close">×</span></div>
+    </div>
+    <div class="topbar-right">
+      <span style="color:#8C8C8C;font-size:13px;">🔔</span>
+      <div class="user"><div class="avatar">A</div>admin</div>
+    </div>
+  </div>
+
+  <!-- 面包屑 -->
+  <div class="breadcrumb">
+    <a href="#">首页</a><span class="sep">/</span>
+    <a href="#">资金管理</a><span class="sep">/</span>
+    <span class="current" id="breadcrumb-current">KA上账</span>
+  </div>
+
+  <!-- 内容区 -->
+  <div class="content">
+
+    <!-- ======== 上账工单页面 ======== -->
+    <div id="page-recharge" class="page-content">
+
+      <div class="page-header">
+        <div>
+          <div class="page-title">KA上账</div>
+          <div class="page-desc">处理 KA 企业提交的充值上账申请，支持确认上账 / 驳回操作</div>
+        </div>
+      </div>
+
+      <!-- 搜索区 -->
+      <div class="card">
+        <div class="search-bar">
+          <div class="search-row">
+            <div class="search-item">
+              <label>工单编号</label>
+              <input type="text" placeholder="请输入工单编号">
+            </div>
+            <div class="search-item">
+              <label>企业名称</label>
+              <input type="text" placeholder="请输入企业名称">
+            </div>
+            <div class="search-item">
+              <label>处理状态</label>
+              <select>
+                <option value="">全部状态</option>
+                <option value="pending">待处理</option>
+                <option value="processing">处理中</option>
+                <option value="done">已完成</option>
+                <option value="rejected">已驳回</option>
+              </select>
+            </div>
+            <div class="search-item">
+              <label>提交时间（起）</label>
+              <input type="date" class="date" value="2026-05-01">
+            </div>
+            <div class="search-item">
+              <label>提交时间（止）</label>
+              <input type="date" class="date" value="2026-05-26">
+            </div>
+            <div class="search-item">
+              <label>支付方式</label>
+              <select>
+                <option value="">全部</option>
+                <option value="direct">直接支付（钱包）</option>
+                <option value="credit">授信支付</option>
+              </select>
+            </div>
+            <div class="search-actions">
+              <button class="btn btn-primary">查询</button>
+              <button class="btn btn-default">重置</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 工具栏 -->
+        <div class="table-toolbar">
+          <div class="table-toolbar-left">
+            <span class="table-toolbar-title">KA上账工单列表</span>
+            <span class="table-toolbar-count">共 23 条</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-default">📥 批量导出</button>
+          </div>
+        </div>
+
+        <!-- 表格 -->
+        <table>
+          <thead>
+            <tr>
+              <th>工单编号</th>
+              <th>企业ID</th>
+              <th>企业名称</th>
+              <th>充值金额</th>
+              <th>支付方式</th>
+              <th>提交人</th>
+              <th>提交人ID</th>
+              <th>提交时间</th>
+              <th>凭证</th>
+              <th>工单状态</th>
+              <th>处理人</th>
+              <th>处理时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;" onclick="openRechargeDrawer()">WO-2026052601</span></td>
+              <td><span style="font-family:monospace;color:#595959;">ENT-100023456</span></td>
+              <td>顺丰速运（上海）有限公司</td>
+              <td><strong style="color:#FF4D4F;">¥ 50,000.00</strong></td>
+              <td><span class="tag tag-processing">直接支付</span></td>
+              <td>王*明</td>
+              <td><span style="font-family:monospace;color:#8C8C8C;">C-20240115001</span></td>
+              <td>2026-05-26 09:15:22</td>
+              <td><span class="op-link" onclick="openRechargeDrawer()">查看</span></td>
+              <td><span class="tag tag-pending">待处理</span></td>
+              <td class="muted">-</td>
+              <td class="muted">-</td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link" onclick="openProcessModal()">确认上账</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link danger" onclick="openRejectModal()">驳回</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link" onclick="openRechargeDrawer()">详情</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">WO-2026052602</span></td>
+              <td><span style="font-family:monospace;color:#595959;">ENT-100056789</span></td>
+              <td>京东物流（北京）分公司</td>
+              <td><strong style="color:#FF4D4F;">¥ 30,000.00</strong></td>
+              <td><span class="tag tag-processing">直接支付</span></td>
+              <td>李*华</td>
+              <td><span style="font-family:monospace;color:#8C8C8C;">C-20240208012</span></td>
+              <td>2026-05-26 10:02:08</td>
+              <td><span class="op-link" onclick="openRechargeDrawer()">查看</span></td>
+              <td><span class="tag tag-pending">待处理</span></td>
+              <td class="muted">-</td>
+              <td class="muted">-</td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link" onclick="openProcessModal()">确认上账</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link danger" onclick="openRejectModal()">驳回</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link">详情</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">WO-2026052603</span></td>
+              <td><span style="font-family:monospace;color:#595959;">ENT-100078123</span></td>
+              <td>盒马鲜生（上海）商贸有限公司</td>
+              <td><strong style="color:#FF4D4F;">¥ 20,000.00</strong></td>
+              <td><span class="tag tag-purple">授信支付</span></td>
+              <td>张*红</td>
+              <td><span style="font-family:monospace;color:#8C8C8C;">C-20240315023</span></td>
+              <td>2026-05-26 10:45:33</td>
+              <td><span class="op-link" onclick="openRechargeDrawer()">查看</span></td>
+              <td><span class="tag tag-pending">待处理</span></td>
+              <td class="muted">-</td>
+              <td class="muted">-</td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link" onclick="openProcessModal()">确认上账</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link danger" onclick="openRejectModal()">驳回</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link">详情</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">WO-2026052504</span></td>
+              <td><span style="font-family:monospace;color:#595959;">ENT-100045678</span></td>
+              <td>美团买菜（北京）科技有限公司</td>
+              <td><strong style="color:#FF4D4F;">¥ 100,000.00</strong></td>
+              <td><span class="tag tag-processing">直接支付</span></td>
+              <td>陈*飞</td>
+              <td><span style="font-family:monospace;color:#8C8C8C;">C-20240122005</span></td>
+              <td>2026-05-25 16:22:11</td>
+              <td><span class="op-link" onclick="openRechargeDrawer()">查看</span></td>
+              <td><span class="tag" style="background:#E6F4FF;color:#1677FF;border-color:#91CAFF;">处理中</span></td>
+              <td>运营-徐浩</td>
+              <td>2026-05-26 11:00:00</td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link" onclick="openProcessModal()">完成上账</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link danger" onclick="openRejectModal()">驳回</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link">详情</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">WO-2026052401</span></td>
+              <td><span style="font-family:monospace;color:#595959;">ENT-100023456</span></td>
+              <td>顺丰速运（上海）有限公司</td>
+              <td><strong style="color:#52C41A;">¥ 80,000.00</strong></td>
+              <td><span class="tag tag-processing">直接支付</span></td>
+              <td>王*明</td>
+              <td><span style="font-family:monospace;color:#8C8C8C;">C-20240115001</span></td>
+              <td>2026-05-24 09:00:00</td>
+              <td><span class="op-link" onclick="openRechargeDrawer()">查看</span></td>
+              <td><span class="tag tag-success">已完成</span></td>
+              <td>运营-徐浩</td>
+              <td>2026-05-24 14:30:00</td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link">详情</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">WO-2026052302</span></td>
+              <td><span style="font-family:monospace;color:#595959;">ENT-100091234</span></td>
+              <td>叮咚买菜（上海）有限公司</td>
+              <td><strong style="color:#8C8C8C;">¥ 15,000.00</strong></td>
+              <td><span class="tag tag-processing">直接支付</span></td>
+              <td>周*波</td>
+              <td><span style="font-family:monospace;color:#8C8C8C;">C-20240308156</span></td>
+              <td>2026-05-23 14:30:00</td>
+              <td><span class="op-link" onclick="openRechargeDrawer()">查看</span></td>
+              <td><span class="tag tag-error">已驳回</span></td>
+              <td>运营-小李</td>
+              <td>2026-05-23 16:45:00</td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link">详情</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pagination">
+          <span class="page-total">共 23 条</span>
+          <button class="page-btn">‹</button>
+          <button class="page-btn active">1</button>
+          <button class="page-btn">2</button>
+          <button class="page-btn">3</button>
+          <button class="page-btn">›</button>
+          <select class="page-size">
+            <option>10条/页</option>
+            <option>20条/页</option>
+            <option>50条/页</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== 招人工单页面 ======== -->
+    <div id="page-recruit" class="page-content" style="display:none;">
+
+      <div class="page-header">
+        <div>
+          <div class="page-title">招人工单</div>
+          <div class="page-desc">处理 KA 任务长时间无人报名/派单的预警工单，运营介入保障用工</div>
+        </div>
+      </div>
+
+      <div class="alert alert-warning">
+        <span class="alert-icon">⚠️</span>
+        <div>当前有 <strong>3 个</strong> KA 任务长时间无人报名/派单，请及时介入处理，避免影响企业用工体验。</div>
+      </div>
+
+      <div class="card">
+        <div class="search-bar">
+          <div class="search-row">
+            <div class="search-item">
+              <label>工单编号</label>
+              <input type="text" placeholder="请输入工单编号">
+            </div>
+            <div class="search-item">
+              <label>企业名称</label>
+              <input type="text" placeholder="请输入企业名称">
+            </div>
+            <div class="search-item">
+              <label>处理状态</label>
+              <select>
+                <option value="">全部状态</option>
+                <option value="pending">待处理</option>
+                <option value="processing">处理中</option>
+                <option value="done">已完成</option>
+                <option value="closed">已关闭</option>
+              </select>
+            </div>
+            <div class="search-item">
+              <label>任务发布时间（起）</label>
+              <input type="date" class="date" value="2026-05-01">
+            </div>
+            <div class="search-item">
+              <label>任务发布时间（止）</label>
+              <input type="date" class="date" value="2026-05-26">
+            </div>
+            <div class="search-actions">
+              <button class="btn btn-primary">查询</button>
+              <button class="btn btn-default">重置</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-toolbar">
+          <div class="table-toolbar-left">
+            <span class="table-toolbar-title">招人工单列表</span>
+            <span class="table-toolbar-count">共 16 条</span>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>工单编号</th>
+              <th>企业名称</th>
+              <th>任务名称</th>
+              <th>用工日期</th>
+              <th>用工时间</th>
+              <th>招募人数</th>
+              <th>报名人数</th>
+              <th>超时时长</th>
+              <th>任务模式</th>
+              <th>工单状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">RO-2026052601</span></td>
+              <td>顺丰速运（上海）有限公司</td>
+              <td>仓库分拣-浦东仓（05-28）</td>
+              <td>2026-05-28</td>
+              <td>08:00 ~ 18:00</td>
+              <td><strong>5人</strong></td>
+              <td><span style="color:#FF4D4F;font-weight:600;">0人</span></td>
+              <td><span style="color:#FF4D4F;font-weight:500;">4小时32分</span></td>
+              <td><span class="tag tag-pending">抢单模式</span></td>
+              <td><span class="tag tag-pending">待处理</span></td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link" onclick="openRecruitDrawer()">介入处理</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link">查看任务</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">RO-2026052602</span></td>
+              <td>美团买菜（北京）科技有限公司</td>
+              <td>门店服务员-望京店（05-27）</td>
+              <td>2026-05-27</td>
+              <td>09:00 ~ 21:00</td>
+              <td><strong>3人</strong></td>
+              <td><span style="color:#FA8C16;font-weight:600;">1人</span></td>
+              <td><span style="color:#FA8C16;font-weight:500;">2小时15分</span></td>
+              <td><span class="tag tag-pending">抢单模式</span></td>
+              <td><span class="tag tag-pending">待处理</span></td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link" onclick="openRecruitDrawer()">介入处理</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link">查看任务</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">RO-2026052503</span></td>
+              <td>盒马鲜生（上海）商贸有限公司</td>
+              <td>收银员-徐汇店（05-28）</td>
+              <td>2026-05-28</td>
+              <td>10:00 ~ 22:00</td>
+              <td><strong>2人</strong></td>
+              <td><span style="color:#FA8C16;font-weight:600;">1人</span></td>
+              <td><span style="color:#FA8C16;font-weight:500;">3小时44分</span></td>
+              <td><span class="tag tag-purple">派单模式</span></td>
+              <td><span class="tag tag-pending">待处理</span></td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link" onclick="openRecruitDrawer()">介入处理</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link">查看任务</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">RO-2026052504</span></td>
+              <td>京东物流（北京）分公司</td>
+              <td>快递员-通州仓（05-26）</td>
+              <td>2026-05-26</td>
+              <td>06:00 ~ 18:00</td>
+              <td><strong>4人</strong></td>
+              <td><span style="color:#52C41A;font-weight:600;">4人</span></td>
+              <td>-</td>
+              <td><span class="tag tag-pending">抢单模式</span></td>
+              <td><span class="tag" style="background:#E6F4FF;color:#1677FF;border-color:#91CAFF;">处理中</span></td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link">查看处理进度</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link">查看任务</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">RO-2026052201</span></td>
+              <td>叮咚买菜（上海）有限公司</td>
+              <td>骑手-杨浦区（05-23）</td>
+              <td>2026-05-23</td>
+              <td>09:00 ~ 21:00</td>
+              <td><strong>6人</strong></td>
+              <td><span style="color:#52C41A;font-weight:600;">6人</span></td>
+              <td>-</td>
+              <td><span class="tag tag-pending">派单模式</span></td>
+              <td><span class="tag tag-success">已完成</span></td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link">查看详情</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pagination">
+          <span class="page-total">共 16 条</span>
+          <button class="page-btn">‹</button>
+          <button class="page-btn active">1</button>
+          <button class="page-btn">2</button>
+          <button class="page-btn">›</button>
+          <select class="page-size">
+            <option>10条/页</option>
+            <option>20条/页</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== KA任务监控页面 ======== -->
+    <div id="page-monitor" class="page-content" style="display:none;">
+
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="val blue">42</div>
+          <div class="label">在途KA任务</div>
+          <div class="sub">进行中</div>
+        </div>
+        <div class="stat-card">
+          <div class="val red">3</div>
+          <div class="label">招募预警</div>
+          <div class="sub">超时未满人</div>
+        </div>
+        <div class="stat-card">
+          <div class="val orange">8</div>
+          <div class="label">今日用工</div>
+          <div class="sub">待签到</div>
+        </div>
+        <div class="stat-card">
+          <div class="val green">156</div>
+          <div class="label">本月累计完单</div>
+          <div class="sub">较上月 +23%</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="search-bar">
+          <div class="search-row">
+            <div class="search-item">
+              <label>快结荐任务ID</label>
+              <input type="text" placeholder="请输入任务ID">
+            </div>
+            <div class="search-item">
+              <label>企业名称</label>
+              <input type="text" placeholder="请输入企业名称">
+            </div>
+            <div class="search-item">
+              <label>任务状态</label>
+              <select>
+                <option value="">全部状态</option>
+                <option>招募中</option>
+                <option>用工中</option>
+                <option>已完成</option>
+                <option>已关闭</option>
+              </select>
+            </div>
+            <div class="search-item">
+              <label>用工日期（起）</label>
+              <input type="date" class="date" value="2026-05-20">
+            </div>
+            <div class="search-item">
+              <label>用工日期（止）</label>
+              <input type="date" class="date" value="2026-05-31">
+            </div>
+            <div class="search-item">
+              <label>是否预警</label>
+              <select>
+                <option value="">全部</option>
+                <option>仅预警任务</option>
+              </select>
+            </div>
+            <div class="search-actions">
+              <button class="btn btn-primary">查询</button>
+              <button class="btn btn-default">重置</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-toolbar">
+          <div class="table-toolbar-left">
+            <span class="table-toolbar-title">KA任务监控列表</span>
+            <span class="table-toolbar-count">共 42 条在途任务</span>
+          </div>
+          <button class="btn btn-default">📥 导出</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>任务ID</th>
+              <th>企业名称</th>
+              <th>任务名称</th>
+              <th>用工门店</th>
+              <th>用工日期</th>
+              <th>用工时间</th>
+              <th>需招人数</th>
+              <th>已招/报名</th>
+              <th>任务模式</th>
+              <th>任务状态</th>
+              <th>预警</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="background:#FFF7E6;">
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">KA-T-20260526001</span></td>
+              <td>顺丰速运（上海）</td>
+              <td>仓库分拣-浦东仓</td>
+              <td>浦东转运仓</td>
+              <td>2026-05-28</td>
+              <td>08:00~18:00</td>
+              <td>5人</td>
+              <td><span style="color:#FF4D4F;font-weight:600;">0/5</span></td>
+              <td><span class="tag tag-pending">抢单</span></td>
+              <td><span class="tag" style="background:#E6F4FF;color:#1677FF;border-color:#91CAFF;">招募中</span></td>
+              <td><span class="tag tag-error">⚠️ 超时预警</span></td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link">查看</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link" onclick="switchMainTab('recruit')">创建招人工单</span>
+                </div>
+              </td>
+            </tr>
+            <tr style="background:#FFF7E6;">
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">KA-T-20260526002</span></td>
+              <td>美团买菜（北京）</td>
+              <td>门店服务员-望京店</td>
+              <td>望京核心店</td>
+              <td>2026-05-27</td>
+              <td>09:00~21:00</td>
+              <td>3人</td>
+              <td><span style="color:#FA8C16;font-weight:600;">1/3</span></td>
+              <td><span class="tag tag-pending">抢单</span></td>
+              <td><span class="tag" style="background:#E6F4FF;color:#1677FF;border-color:#91CAFF;">招募中</span></td>
+              <td><span class="tag tag-error">⚠️ 超时预警</span></td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link">查看</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link" onclick="switchMainTab('recruit')">创建招人工单</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">KA-T-20260525001</span></td>
+              <td>盒马鲜生（上海）</td>
+              <td>收银员-徐汇店</td>
+              <td>徐汇汇金店</td>
+              <td>2026-05-28</td>
+              <td>10:00~22:00</td>
+              <td>2人</td>
+              <td><span style="color:#52C41A;font-weight:600;">2/2</span></td>
+              <td><span class="tag tag-purple">派单</span></td>
+              <td><span class="tag" style="background:#E6F4FF;color:#1677FF;border-color:#91CAFF;">招募中</span></td>
+              <td><span class="tag tag-success">正常</span></td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link">查看</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">KA-T-20260526003</span></td>
+              <td>京东物流（北京）</td>
+              <td>快递员-通州仓</td>
+              <td>通州转运仓</td>
+              <td>2026-05-26</td>
+              <td>06:00~18:00</td>
+              <td>4人</td>
+              <td><span style="color:#52C41A;font-weight:600;">4/4</span></td>
+              <td><span class="tag tag-pending">抢单</span></td>
+              <td><span class="tag" style="background:#FFF7E6;color:#FA8C16;border-color:#FFD591;">用工中</span></td>
+              <td><span class="tag tag-success">正常</span></td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link">查看</span>
+                  <span class="op-sep">|</span>
+                  <span class="op-link">查看打卡</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><span style="font-family:monospace;color:#1677FF;cursor:pointer;">KA-T-20260524001</span></td>
+              <td>叮咚买菜（上海）</td>
+              <td>骑手-杨浦区</td>
+              <td>杨浦运营仓</td>
+              <td>2026-05-23</td>
+              <td>09:00~21:00</td>
+              <td>6人</td>
+              <td><span style="color:#52C41A;font-weight:600;">6/6</span></td>
+              <td><span class="tag tag-purple">派单</span></td>
+              <td><span class="tag tag-success">已完成</span></td>
+              <td><span class="tag tag-success">正常</span></td>
+              <td>
+                <div class="op-links">
+                  <span class="op-link">查看</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pagination">
+          <span class="page-total">共 42 条</span>
+          <button class="page-btn">‹</button>
+          <button class="page-btn active">1</button>
+          <button class="page-btn">2</button>
+          <button class="page-btn">3</button>
+          <button class="page-btn">4</button>
+          <button class="page-btn">›</button>
+          <select class="page-size">
+            <option>10条/页</option>
+            <option>20条/页</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+
+<!-- ===== 弹窗：确认上账 ===== -->
+<div class="modal-overlay" id="modal-process">
+  <div class="modal" style="width:760px;">
+    <div class="modal-header">
+      <div class="modal-title">确认上账 - <span id="process-wo-title" style="font-family:monospace;">WO-2026052601</span></div>
+      <div class="modal-close" onclick="closeModal('modal-process')">✕</div>
+    </div>
+    <div class="modal-body">
+
+      <!-- 步骤条 -->
+      <div class="steps">
+        <div class="step">
+          <div class="step-circle current">1</div>
+          <span class="step-label current">核对信息</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step">
+          <div class="step-circle pending">2</div>
+          <span class="step-label">确认上账</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step">
+          <div class="step-circle pending">3</div>
+          <span class="step-label">完成</span>
+        </div>
+      </div>
+
+      <!-- ===== 左侧：充值信息 + 运营录入 / 右侧：凭证管理 ===== -->
+      <div style="display:flex;gap:24px;">
+
+        <!-- 左侧列 -->
+        <div style="flex:1;min-width:0;">
+
+          <!-- 充值信息 -->
+          <div class="confirm-card">
+            <div class="rows">
+              <div class="row"><span class="key">工单编号</span><span class="val" style="font-family:monospace;">WO-2026052601</span></div>
+              <div class="row"><span class="key">企业ID</span><span class="val" style="font-family:monospace;color:#595959;">ENT-100023456</span></div>
+              <div class="row"><span class="key">企业名称</span><span class="val">顺丰速运（上海）有限公司</span></div>
+              <div class="row"><span class="key">提交人</span><span class="val">王*明 (C-20240115001)</span></div>
+              <div class="row"><span class="key">提交时间</span><span class="val">2026-05-26 09:15:22</span></div>
+              <div class="row"><span class="key">充值金额</span><span class="val bold" style="color:#FF4D4F;">¥ 50,000.00</span></div>
+              <div class="row"><span class="key">支付方式</span><span class="val">直接支付（企业钱包）</span></div>
+              <div class="row"><span class="key">客户备注</span><span class="val">5月第二期预充，请尽快处理，任务明天开始。</span></div>
+            </div>
+          </div>
+
+          <!-- 运营录入区域 -->
+          <div style="margin-top:16px;">
+            <div class="detail-section-title" style="margin-bottom:12px;">✏️ 运营录入</div>
+            <div class="form-item" style="margin-bottom:14px;">
+              <div class="form-label required">实际到账金额</div>
+              <div class="amount-input-wrap">
+                <span class="prefix">¥</span>
+                <input type="number" class="form-control" id="process-actual-amount" placeholder="请输入实际到账金额" value="50000">
+              </div>
+              <div class="form-text">请与银行流水核对，填写实际到账金额</div>
+            </div>
+            <div class="form-item" style="margin-bottom:14px;">
+              <div class="form-label">银行流水号</div>
+              <input type="text" class="form-control" placeholder="请输入银行流水号（可选）">
+            </div>
+            <div class="form-item">
+              <div class="form-label">处理备注</div>
+              <textarea class="form-control textarea" placeholder="处理说明（可选）"></textarea>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 右侧列：凭证管理 -->
+        <div style="width:340px;flex-shrink:0;">
+
+          <div class="detail-section">
+            <div class="detail-section-title" style="margin-bottom:8px;">📎 凭证核验</div>
+
+            <!-- 原始凭证 -->
+            <div style="background:#FAFAFA;border:1px solid #F0F0F0;border-radius:4px;padding:12px;margin-bottom:12px;">
+              <div style="font-size:12px;color:#8C8C8C;margin-bottom:8px;">
+                原始凭证 · <span style="color:#1677FF;">客户提交</span> · 2026-05-26 09:15
+              </div>
+              <div style="width:100%;height:140px;border:1px solid #E8E8E8;border-radius:3px;background:white;display:flex;align-items:center;justify-content:center;font-size:40px;cursor:pointer;margin-bottom:8px;" title="点击查看大图">🖼️</div>
+              <div style="font-size:12px;color:#8C8C8C;">转账凭证_20260526.png · 1.2MB</div>
+            </div>
+
+            <!-- 补充凭证列表 -->
+            <div id="process-supplement-list"></div>
+
+            <!-- 补传区域 -->
+            <div style="border:1px dashed #D9D9D9;border-radius:4px;padding:14px;text-align:center;background:white;cursor:pointer;margin-top:12px;" onclick="simulateProcessUpload()" title="如原始凭证有问题，可线下联系客户重新获取后在此补传">
+              <div style="font-size:22px;color:#BFBFBF;margin-bottom:4px;">+</div>
+              <div style="font-size:12px;color:#8C8C8C;">补传凭证</div>
+              <div style="font-size:11px;color:#BFBFBF;margin-top:2px;">原始凭证将保留，补传凭证追加记录</div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-process')">取消</button>
+      <button class="btn btn-success" onclick="confirmProcess()">✓ 确认上账</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 弹窗：驳回工单 ===== -->
+<div class="modal-overlay" id="modal-reject">
+  <div class="modal" style="width:480px;">
+    <div class="modal-header">
+      <div class="modal-title">驳回工单</div>
+      <div class="modal-close" onclick="closeModal('modal-reject')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-warning">
+        <span class="alert-icon">⚠️</span>
+        <div>驳回后，工单状态将变为"已驳回"，系统将向 KA 企业用户发送通知，请填写明确的驳回原因。</div>
+      </div>
+      <div class="form-item">
+        <div class="form-label required">驳回原因</div>
+        <select class="form-control" style="height:36px;">
+          <option value="">请选择驳回原因</option>
+          <option>凭证模糊无法核实</option>
+          <option>充值金额与转账金额不符</option>
+          <option>企业账户状态异常</option>
+          <option>转账账户不匹配</option>
+          <option>其他原因</option>
+        </select>
+      </div>
+      <div class="form-item">
+        <div class="form-label required">详细说明</div>
+        <textarea class="form-control textarea" placeholder="请详细描述驳回原因，此内容将通知给企业用户..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-reject')">取消</button>
+      <button class="btn btn-danger" onclick="closeModal('modal-reject');showToast('已驳回工单，企业将收到通知','warning')">确认驳回</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 侧边抽屉：上账工单详情 ===== -->
+<div class="drawer-overlay" id="drawer-recharge">
+  <div class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">上账工单详情 <span class="tag tag-pending" style="margin-left:8px;font-size:12px;">待处理</span></div>
+      <div class="drawer-close" onclick="closeDrawer('drawer-recharge')">✕</div>
+    </div>
+    <div class="drawer-body">
+
+      <div class="detail-section">
+        <div class="detail-section-title">基本信息</div>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <div class="detail-label">工单编号</div>
+            <div class="detail-value" style="font-family:monospace;">WO-2026052601</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">工单状态</div>
+            <div class="detail-value"><span class="tag tag-pending">待处理</span></div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">企业名称</div>
+            <div class="detail-value">顺丰速运（上海）有限公司</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">企业ID</div>
+            <div class="detail-value" style="font-family:monospace;">ENT-100023456</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">充值金额</div>
+            <div class="detail-value amount">¥ 50,000.00</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">支付方式</div>
+            <div class="detail-value"><span class="tag tag-processing">直接支付（企业钱包）</span></div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">提交人</div>
+            <div class="detail-value">王*明（UID：C-20240115001）</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">提交时间</div>
+            <div class="detail-value">2026-05-26 09:15:22</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">账户余额信息（提交时快照）</div>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <div class="detail-label">充值前钱包余额</div>
+            <div class="detail-value bold">¥ 12,500.00</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">已冻结金额</div>
+            <div class="detail-value" style="color:#FA8C16;font-weight:600;">¥ 8,200.00</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">授信额度</div>
+            <div class="detail-value bold">¥ 0（未授信）</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">待还款</div>
+            <div class="detail-value">¥ 0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">付款凭证</div>
+        <div class="cert-area">
+          <div class="cert-area-header">共 2 个附件</div>
+          <div class="cert-area-body">
+            <div class="cert-thumb" title="点击查看大图">🖼️</div>
+            <div class="cert-thumb" title="点击查看大图">📄</div>
+          </div>
+        </div>
+        <div class="form-text" style="margin-top:8px;">2026-05-26 09:15 上传 · 支持格式：JPG/PNG/PDF/Word/Excel</div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">备注信息</div>
+        <div style="background:#FAFAFA;border:1px solid #F0F0F0;border-radius:4px;padding:12px 16px;font-size:13px;color:#595959;">
+          5月第二期预充，请尽快处理，任务明天开始。
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">操作日志</div>
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-dot orange"></div>
+            <div class="tl-content">
+              <div class="tl-action">企业提交上账工单</div>
+              <div class="tl-meta"><span>王*明</span><span>2026-05-26 09:15:22</span></div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot gray"></div>
+            <div class="tl-content">
+              <div class="tl-action" style="color:#8C8C8C;">等待运营处理...</div>
+              <div class="tl-meta"><span>系统自动</span><span>2026-05-26 09:15:22</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-default" onclick="closeDrawer('drawer-recharge')">关闭</button>
+      <button class="btn btn-danger" onclick="closeDrawer('drawer-recharge');openRejectModal()">驳回</button>
+      <button class="btn btn-success" onclick="closeDrawer('drawer-recharge');openProcessModal()">确认上账</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 侧边抽屉：招人工单介入处理 ===== -->
+<div class="drawer-overlay" id="drawer-recruit">
+  <div class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">招人工单 - RO-2026052601 <span class="tag tag-error" style="margin-left:8px;font-size:12px;">⚠️ 超时预警</span></div>
+      <div class="drawer-close" onclick="closeDrawer('drawer-recruit')">✕</div>
+    </div>
+    <div class="drawer-body">
+
+      <div class="alert alert-error">
+        <span class="alert-icon">🚨</span>
+        <div>
+          <strong>用工日期临近，任务招募严重不足！</strong><br>
+          任务用工日期为 2026-05-28，距今仅剩 <strong>2天</strong>，当前报名 0/5 人，已超时 4小时32分未有人报名。
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">任务基本信息</div>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <div class="detail-label">企业名称</div>
+            <div class="detail-value">顺丰速运（上海）有限公司</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">快结荐任务ID</div>
+            <div class="detail-value" style="font-family:monospace;">KA-T-20260526001</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">任务名称</div>
+            <div class="detail-value">仓库分拣-浦东仓（05-28）</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">用工门店</div>
+            <div class="detail-value">浦东转运仓（浦东新区）</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">用工日期</div>
+            <div class="detail-value">2026-05-28（周四）</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">用工时间</div>
+            <div class="detail-value">08:00 ~ 18:00（10小时）</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">薪酬</div>
+            <div class="detail-value bold" style="color:#52C41A;">¥ 25/小时</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">任务模式</div>
+            <div class="detail-value"><span class="tag tag-pending">抢单模式</span></div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">需求人数</div>
+            <div class="detail-value bold">5人</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">当前报名人数</div>
+            <div class="detail-value" style="color:#FF4D4F;font-weight:600;">0人</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">任务描述</div>
+        <div style="background:#FAFAFA;border:1px solid #F0F0F0;border-radius:4px;padding:12px 16px;font-size:13px;color:#595959;line-height:1.7;">
+          仓库分拣工作，负责扫码、归位、打包等流程，需有体力，全程站立。要求18-45岁，身体健康，无犯罪记录。提供工装，不提供食宿。
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">运营介入操作</div>
+        <div class="form-item">
+          <div class="form-label required">介入方式</div>
+          <select class="form-control" style="height:36px;">
+            <option value="">请选择介入方式</option>
+            <option>精准推送：向匹配劳动者推送站内信/短信</option>
+            <option>调价建议：建议企业提高薪酬吸引报名</option>
+            <option>降低门槛：建议企业放宽年龄/性别要求</option>
+            <option>转派单：建议企业由抢单改为派单</option>
+            <option>运营推荐：从已有自由职业者池中主动邀约</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <div class="form-label">处理备注</div>
+          <textarea class="form-control textarea" placeholder="记录介入原因、处理措施及预期效果..."></textarea>
+        </div>
+        <div class="remark-box">
+          💡 介入记录将保存至操作日志，并同步推送站内消息通知 KA 企业联系人。
+        </div>
+      </div>
+
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-default" onclick="closeDrawer('drawer-recruit')">关闭</button>
+      <button class="btn btn-default" onclick="closeDrawer('drawer-recruit');showToast('已关闭工单')">关闭工单</button>
+      <button class="btn btn-primary" onclick="closeDrawer('drawer-recruit');showToast('介入处理已提交，已通知企业联系人','success')">提交介入记录</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Toast ===== -->
+<div id="toast" style="position:fixed;bottom:24px;right:24px;z-index:9999;opacity:0;transition:opacity .25s;pointer-events:none;">
+  <div id="toast-inner" style="padding:12px 20px;border-radius:4px;font-size:14px;color:white;background:#52C41A;box-shadow:0 4px 16px rgba(0,0,0,0.15);display:flex;align-items:center;gap:8px;">
+    <span>✓</span><span id="toast-text"></span>
+  </div>
+</div>
+
+<script>
+  // ======== Tab 切换 ========
+  function switchMainTab(tab) {
+    const pages = { 'recharge': 'page-recharge', 'recruit': 'page-recruit', 'monitor': 'page-monitor' };
+    const titles = { 'recharge': 'KA上账' };
+    const menuIconMap = { 'recharge': '💰' };
+
+    Object.keys(pages).forEach(k => {
+      document.getElementById(pages[k]).style.display = k === tab ? '' : 'none';
+    });
+    document.getElementById('breadcrumb-current').textContent = titles[tab] || '';
+
+    // 面包屑第二级
+    const bcParts = document.querySelectorAll('.breadcrumb a');
+    if (bcParts.length >= 2) {
+      bcParts[1].textContent = '资金管理';
+    }
+
+    // 更新侧边栏高亮
+    document.querySelectorAll('.menu-item').forEach(item => {
+      item.classList.remove('active');
+      const icon = item.querySelector('.icon');
+      if (icon && icon.textContent === menuIconMap[tab]) {
+        item.classList.add('active');
+      }
+    });
+
+    // 更新顶部Tab栏高亮
+    const tabIconMap = { 'recharge': '💰' };
+    document.querySelectorAll('.tab-nav-item').forEach(tabItem => {
+      tabItem.classList.remove('active');
+      const tabIcon = tabItem.querySelector('.tab-icon');
+      if (tabIcon && tabIcon.textContent === tabIconMap[tab]) {
+        tabItem.classList.add('active');
+      }
+    });
+  }
+
+  // ======== 弹窗 ========
+  function openProcessModal() { document.getElementById('modal-process').classList.add('show'); }
+  function openRejectModal() { document.getElementById('modal-reject').classList.add('show'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+  function confirmProcess() {
+    closeModal('modal-process');
+    showToast('上账成功！已向企业发送到账通知', 'success');
+  }
+
+  // ======== 抽屉 ========
+  function openRechargeDrawer() { document.getElementById('drawer-recharge').classList.add('show'); }
+  function openRecruitDrawer() { document.getElementById('drawer-recruit').classList.add('show'); }
+  function closeDrawer(id) { document.getElementById(id).classList.remove('show'); }
+
+  // 点击遮罩关闭
+  document.querySelectorAll('.drawer-overlay').forEach(el => {
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('show'); });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(el => {
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('show'); });
+  });
+
+  // ======== 凭证查看（表格列） ========
+  function viewCert() { openRechargeDrawer(); }
+
+  // ======== 凭证补传（在确认上账弹窗内） ========
+  let processSupplementCount = 0;
+
+  function simulateProcessUpload() {
+    processSupplementCount++;
+    const now = new Date();
+    const timeStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0')
+      + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') + ':' + String(now.getSeconds()).padStart(2,'0');
+
+    const list = document.getElementById('process-supplement-list');
+    const rowNum = processSupplementCount;
+
+    const item = document.createElement('div');
+    item.style.cssText = 'background:#F6FFED;border:1px solid #B7EB8F;border-radius:4px;padding:10px 12px;margin-bottom:8px;font-size:12px;';
+    item.innerHTML = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">'
+      + '<span style="font-size:16px;">📄</span>'
+      + '<strong style="color:#52C41A;">补充凭证(' + rowNum + ')</strong>'
+      + '<span class="tag tag-success" style="font-size:10px;padding:0 6px;">运营补传</span>'
+      + '</div>'
+      + '<div style="color:#595959;margin-left:22px;">上传时间：' + timeStr + '</div>'
+      + '<div style="color:#8C8C8C;margin-left:22px;">上传人：admin · PDF · 856KB</div>'
+      + '<div style="color:#8C8C8C;margin-left:22px;font-size:11px;margin-top:2px;">说明：线下联系客户重新获取的凭证</div>';
+
+    list.appendChild(item);
+
+    showToast('凭证补传成功，原始凭证已保留', 'success');
+  }
+
+  // ======== 筛选状态 ========
+  function filterByStatus(status) {
+    // 演示用，实际应联动查询
+    showToast('已筛选：' + (status === 'all' ? '全部' : status === 'pending' ? '待处理' : status), 'info');
+  }
+
+  // ======== Toast ========
+  function showToast(msg, type) {
+    const colors = { success: '#52C41A', warning: '#FA8C16', error: '#FF4D4F', info: '#1677FF' };
+    const icons = { success: '✓', warning: '⚠️', error: '✕', info: 'ℹ' };
+    const t = type || 'success';
+    const toast = document.getElementById('toast');
+    const inner = document.getElementById('toast-inner');
+    document.getElementById('toast-text').textContent = msg;
+    inner.style.background = colors[t] || colors.success;
+    inner.querySelector('span').textContent = icons[t] || '✓';
+    toast.style.opacity = '1';
+    toast.style.pointerEvents = 'all';
+    setTimeout(() => { toast.style.opacity = '0'; toast.style.pointerEvents = 'none'; }, 2800);
+  }
+</script>
+</body>
+</html>
